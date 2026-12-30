@@ -1,5 +1,8 @@
 # AvioWeave Heavy Equipment
 
+<img src="icon.svg" width="72" height="72" alt="icon" align="right">
+
+
 Construction and paving machinery for browser flight sims: the earthmovers, pavers,
 cranes, mixers and compactors that build and maintain the roads, lots and sites a
 county sim's world runs on. Part of the [AvioWeave](https://github.com/avioweave)
