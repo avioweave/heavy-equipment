@@ -9,13 +9,16 @@ const args = process.argv.slice(2);
 const base = (args.find((a) => !a.startsWith('--')) || 'http://127.0.0.1:18799').replace(/\/$/, '');
 const out = args.filter((a) => !a.startsWith('--'))[1] || path.resolve('docs/screenshots');
 fs.mkdirSync(out, { recursive: true });
+// A local http.server serves the whole repo, so the demo is under /docs/. GitHub Pages publishes
+// docs/ itself as the site root (source.path=/docs), so the live demo is at the base URL directly.
+const demoUrl = /github\.io/.test(base) ? base + '/' : base + '/docs/';
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1400, height: 820 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-await page.goto(base + '/docs/', { waitUntil: 'load' });
+await page.goto(demoUrl, { waitUntil: 'load' });
 await page.waitForFunction(() => window.demo, null, { timeout: 60000 });
 await page.evaluate(() => window.demo.pause());
 
