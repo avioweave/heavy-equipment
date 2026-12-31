@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvioWeave Heavy Equipment demo</title>
+<meta name="description" content="Procedural three.js construction machinery: excavator, bulldozer, dump truck, wheel loader, backhoe loader and mobile crane, with articulated booms, blades, buckets and outriggers.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AvioWeave Heavy Equipment">
+<meta property="og:description" content="Procedural three.js construction machinery with articulated booms, blades, buckets and outriggers.">
+<meta property="og:url" content="https://avioweave.github.io/heavy-equipment/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AvioWeave Heavy Equipment">
+<meta name="twitter:description" content="Procedural three.js construction machinery with articulated booms, blades, buckets and outriggers.">
+<link rel="stylesheet" href="demo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="icon" type="image/x-icon" href="./favicon.ico">
+</head>
+<body>
+<header>
+  <h1>AvioWeave Heavy Equipment <small>demo</small></h1>
+  <p class="lede">Six procedural construction machines. Drag to orbit, right-drag to pan, scroll to zoom.
+    <a href="https://github.com/avioweave/heavy-equipment#readme">How it's built</a></p>
+</header>
+<main>
+  <figure class="view" id="view">
+    <canvas id="scene" tabindex="0" aria-label="3D view of the generated machine"></canvas>
+    <p class="nogl" hidden>This browser can't draw 3D (no WebGL 2), so the machine can't be shown.</p>
+    <div id="labels" aria-hidden="true"></div>
+    <output id="stats" class="stats"></output>
+  </figure>
+  <aside class="side">
+    <fieldset class="grp">
+      <legend>View</legend>
+      <label>Scene <select id="viewSel">
+        <option value="single">One machine</option>
+        <option value="catalog">All six side by side</option>
+      </select></label>
+      <label>Type <select id="type"></select></label>
+      <label>Seed <input type="number" id="seed" value="7" min="0" step="1"> <button type="button" id="randomize">Randomize colour</button></label>
+    </fieldset>
+    <fieldset class="grp" id="grp-excavator">
+      <legend>Excavator</legend>
+      <label>House yaw <input type="range" id="exHouseYaw" min="-3.14" max="3.14" step="0.05" value="0"> <span id="exHouseYawOut"></span></label>
+      <label>Boom <input type="range" id="exBoom" min="-0.2" max="1.3" step="0.02" value="0.55"> <span id="exBoomOut"></span></label>
+      <label>Stick <input type="range" id="exStick" min="-2.4" max="0.3" step="0.02" value="-1.15"> <span id="exStickOut"></span></label>
+      <label>Bucket <input type="range" id="exBucket" min="-1.6" max="1.0" step="0.02" value="-0.6"> <span id="exBucketOut"></span></label>
+    </fieldset>
+    <fieldset class="grp" id="grp-bulldozer">
+      <legend>Bulldozer</legend>
+      <label>Blade lift <input type="range" id="bzLift" min="0" max="1" step="0.02" value="0.25"> <span id="bzLiftOut"></span></label>
+      <label>Blade tilt <input type="range" id="bzTilt" min="-0.5" max="0.5" step="0.02" value="0"> <span id="bzTiltOut"></span></label>
+    </fieldset>
+    <fieldset class="grp" id="grp-dump_truck">
+      <legend>Dump truck</legend>
+      <label>Bed tilt <input type="range" id="dtTilt" min="0" max="0.9" step="0.02" value="0"> <span id="dtTiltOut"></span></label>
+    </fieldset>
+    <fieldset class="grp" id="grp-wheel_loader">
+      <legend>Wheel loader</legend>
+      <label>Lift <input type="range" id="wlLift" min="0" max="1" step="0.02" value="0.2"> <span id="wlLiftOut"></span></label>
+      <label>Bucket curl <input type="range" id="wlCurl" min="-1.4" max="0.6" step="0.02" value="-0.5"> <span id="wlCurlOut"></span></label>
+      <label>Steer <input type="range" id="wlSteer" min="-0.7" max="0.7" step="0.02" value="0"> <span id="wlSteerOut"></span></label>
+    </fieldset>
+    <fieldset class="grp" id="grp-backhoe_loader">
+      <legend>Backhoe loader</legend>
+      <label>Front lift <input type="range" id="bhFrontLift" min="0" max="1" step="0.02" value="0.15"> <span id="bhFrontLiftOut"></span></label>
+      <label>Rear boom <input type="range" id="bhBoom" min="0.1" max="1.5" step="0.02" value="0.9"> <span id="bhBoomOut"></span></label>
+      <label>Rear stick <input type="range" id="bhStick" min="-2.2" max="0" step="0.02" value="-1.0"> <span id="bhStickOut"></span></label>
+      <label class="row"><input type="checkbox" id="bhStab"> Stabilizers down</label>
+    </fieldset>
+    <fieldset class="grp" id="grp-mobile_crane">
+      <legend>Mobile crane</legend>
+      <label>Elevation <input type="range" id="crElev" min="0" max="1.3" step="0.02" value="0.5"> <span id="crElevOut"></span></label>
+      <label>Extend <input type="range" id="crExtend" min="0" max="1" step="0.02" value="0.3"> <span id="crExtendOut"></span></label>
+      <label>House yaw <input type="range" id="crYaw" min="-3.14" max="3.14" step="0.05" value="0"> <span id="crYawOut"></span></label>
+      <label class="row"><input type="checkbox" id="crOut"> Outriggers deployed</label>
+    </fieldset>
+    <pre id="specOut" class="spec" aria-live="polite"></pre>
+  </aside>
+</main>
+<script type="module" src="demo.js"></script>
+</body>
+</html>
