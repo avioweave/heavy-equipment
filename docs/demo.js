@@ -51,6 +51,8 @@ $('type').value = 'excavator';
 const PARAM_GROUPS = {
   excavator: 'grp-excavator', bulldozer: 'grp-bulldozer', dump_truck: 'grp-dump_truck',
   wheel_loader: 'grp-wheel_loader', backhoe_loader: 'grp-backhoe_loader', mobile_crane: 'grp-mobile_crane',
+  cold_planer: 'grp-cold_planer', slipform_paver: 'grp-slipform_paver', chip_spreader: 'grp-chip_spreader',
+  remixing_transfer_vehicle: 'grp-remixing_transfer_vehicle', soil_compactor: 'grp-soil_compactor',
 };
 function showParamGroup(type) {
   for (const id of Object.values(PARAM_GROUPS)) $(id).style.display = 'none';
@@ -67,11 +69,16 @@ function paramsFromUI(type) {
     case 'wheel_loader': return { liftHeight: Number($('wlLift').value), bucketTilt: Number($('wlCurl').value), steerYaw: Number($('wlSteer').value) };
     case 'backhoe_loader': return { frontLift: Number($('bhFrontLift').value), boomAngle: Number($('bhBoom').value), stickAngle: Number($('bhStick').value), stabilizersDown: $('bhStab').checked };
     case 'mobile_crane': return { boomElevation: Number($('crElev').value), boomExtend: Number($('crExtend').value), houseYaw: Number($('crYaw').value), outriggerExtend: $('crOut').checked ? 1 : 0 };
+    case 'cold_planer': return { frameLift: Number($('cpLift').value), conveyorSwing: Number($('cpSwing').value), conveyorElevation: Number($('cpElev').value) };
+    case 'slipform_paver': return { frameLift: Number($('spLift').value), moldWidth: Number($('spMold').value), screedHeight: Number($('spScreed').value) };
+    case 'chip_spreader': return { spreaderExtend: Number($('csExtend').value), gateOpen: Number($('csGate').value) };
+    case 'remixing_transfer_vehicle': return { pickupLift: Number($('rtLift').value), dischargeSwing: Number($('rtSwing').value), dischargeElevation: Number($('rtElev').value) };
+    case 'soil_compactor': return { articulation: Number($('scArt').value) };
     default: return {};
   }
 }
 function labelsUI() {
-  for (const [id, suffix] of [['exHouseYaw', ' rad'], ['exBoom', ' rad'], ['exStick', ' rad'], ['exBucket', ' rad'], ['bzLift', ''], ['bzTilt', ' rad'], ['dtTilt', ' rad'], ['wlLift', ''], ['wlCurl', ' rad'], ['wlSteer', ' rad'], ['bhFrontLift', ''], ['bhBoom', ' rad'], ['bhStick', ' rad'], ['crElev', ' rad'], ['crExtend', ''], ['crYaw', ' rad']]) {
+  for (const [id, suffix] of [['exHouseYaw', ' rad'], ['exBoom', ' rad'], ['exStick', ' rad'], ['exBucket', ' rad'], ['bzLift', ''], ['bzTilt', ' rad'], ['dtTilt', ' rad'], ['wlLift', ''], ['wlCurl', ' rad'], ['wlSteer', ' rad'], ['bhFrontLift', ''], ['bhBoom', ' rad'], ['bhStick', ' rad'], ['crElev', ' rad'], ['crExtend', ''], ['crYaw', ' rad'], ['cpLift', ''], ['cpSwing', ' rad'], ['cpElev', ' rad'], ['spLift', ''], ['spMold', ''], ['spScreed', ''], ['csExtend', ''], ['csGate', ''], ['rtLift', ''], ['rtSwing', ' rad'], ['rtElev', ' rad'], ['scArt', ' rad']]) {
     const out = $(id + 'Out'); if (out) out.textContent = Number($(id).value).toFixed(2) + suffix;
   }
 }
@@ -118,7 +125,7 @@ function build() {
     });
     lastSpec = null;
     stats.machine = `${keys.length} machine types`;
-    frameBox(new THREE.Box3(new THREE.Vector3(-keys.length * gap / 2, 0, -6), new THREE.Vector3(keys.length * gap / 2, 6, 6)), 0.62);
+    frameBox(new THREE.Box3(new THREE.Vector3(-keys.length * gap / 2, 0, -6), new THREE.Vector3(keys.length * gap / 2, 6, 6)), 0.78);
   }
   $('specOut').textContent = lastSpec ? JSON.stringify({ type: lastSpec.type, locomotion: lastSpec.locomotion, size: lastSpec.size, params: lastSpec.params }, null, 1) : '';
 }
@@ -165,7 +172,7 @@ let running = true;
 function loop() { if (running) render(); requestAnimationFrame(loop); }
 
 for (const id of ['viewSel', 'type', 'seed']) $(id).addEventListener('input', () => { readTop(); showParamGroup(state.type); labelsUI(); build(); });
-for (const id of ['exHouseYaw', 'exBoom', 'exStick', 'exBucket', 'bzLift', 'bzTilt', 'dtTilt', 'wlLift', 'wlCurl', 'wlSteer', 'bhFrontLift', 'bhBoom', 'bhStick', 'bhStab', 'crElev', 'crExtend', 'crYaw', 'crOut']) {
+for (const id of ['exHouseYaw', 'exBoom', 'exStick', 'exBucket', 'bzLift', 'bzTilt', 'dtTilt', 'wlLift', 'wlCurl', 'wlSteer', 'bhFrontLift', 'bhBoom', 'bhStick', 'bhStab', 'crElev', 'crExtend', 'crYaw', 'crOut', 'cpLift', 'cpSwing', 'cpElev', 'spLift', 'spMold', 'spScreed', 'csExtend', 'csGate', 'rtLift', 'rtSwing', 'rtElev', 'scArt']) {
   $(id).addEventListener('input', () => { labelsUI(); build(); });
 }
 $('randomize').addEventListener('click', () => { state.seed = Math.floor(Math.random() * 1e6); $('seed').value = state.seed; build(); });
@@ -189,6 +196,11 @@ window.demo = {
       if (p.stabilizersDown !== undefined) $('bhStab').checked = p.stabilizersDown;
       setv('crElev', p.boomElevation); setv('crExtend', p.boomExtend); setv('crYaw', p.houseYaw);
       if (p.outriggerExtend !== undefined) $('crOut').checked = !!p.outriggerExtend;
+      setv('cpLift', p.frameLift); setv('cpSwing', p.conveyorSwing); setv('cpElev', p.conveyorElevation);
+      setv('spLift', p.frameLift); setv('spMold', p.moldWidth); setv('spScreed', p.screedHeight);
+      setv('csExtend', p.spreaderExtend); setv('csGate', p.gateOpen);
+      setv('rtLift', p.pickupLift); setv('rtSwing', p.dischargeSwing); setv('rtElev', p.dischargeElevation);
+      setv('scArt', p.articulation);
     }
     labelsUI();
     build();

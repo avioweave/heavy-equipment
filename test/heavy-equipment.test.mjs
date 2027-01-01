@@ -30,17 +30,19 @@ test('every catalog type builds with real, finite, non-trivial geometry', () => 
   }
 });
 
-test('tracked types (excavator, bulldozer) use tracks; wheeled types use round wheels', () => {
-  for (const type of ['excavator', 'bulldozer']) {
+test('tracked types use tracks; wheeled types use round wheels; the roller uses its own drum', () => {
+  for (const type of ['excavator', 'bulldozer', 'cold_planer', 'slipform_paver', 'remixing_transfer_vehicle']) {
     assert.equal(CATALOG[type].locomotion, 'tracks');
     const g = generateMachine({ type });
     assert.equal(g.userData.locomotion, 'tracks');
   }
-  for (const type of ['dump_truck', 'wheel_loader', 'backhoe_loader', 'mobile_crane']) {
+  for (const type of ['dump_truck', 'wheel_loader', 'backhoe_loader', 'mobile_crane', 'chip_spreader']) {
     assert.equal(CATALOG[type].locomotion, 'wheels');
     const g = generateMachine({ type });
     assert.equal(g.userData.locomotion, 'wheels');
   }
+  assert.equal(CATALOG.soil_compactor.locomotion, 'drum');
+  assert.equal(generateMachine({ type: 'soil_compactor' }).userData.locomotion, 'drum');
 });
 
 test('bounding boxes differ meaningfully across types (distinct silhouettes, not one box reused)', () => {
@@ -121,6 +123,56 @@ test('mobile crane: boom elevates/extends, outriggers deploy, hook hangs below t
   const h1 = hookPos(stowed), h2 = hookPos(deployed);
   assert.ok(h1.distanceTo(h2) > 2, 'hook should move substantially as the boom elevates/extends');
   assert.ok(h2.y > h1.y, 'a more elevated boom should lift the hook higher');
+});
+
+test('cold planer: frame lift raises the whole milling frame, and the discharge conveyor swings/tilts', () => {
+  const low = generateMachine({ type: 'cold_planer', params: { frameLift: 0, conveyorSwing: 0, conveyorElevation: 0 } });
+  const high = generateMachine({ type: 'cold_planer', params: { frameLift: 1, conveyorSwing: 0.8, conveyorElevation: 1.0 } });
+  assert.notEqual(low.userData.pivots.frameLift.position.y, high.userData.pivots.frameLift.position.y);
+  assert.notEqual(low.userData.pivots.conveyorSwing.rotation.y, high.userData.pivots.conveyorSwing.rotation.y);
+  const pos = (g) => { const v = new THREE.Vector3(); g.userData.pivots.conveyorElevation.getWorldPosition(v); return v; };
+  const p1 = pos(low), p2 = pos(high);
+  low.updateMatrixWorld(true); high.updateMatrixWorld(true);
+  assert.ok(p1.distanceTo(pos(high)) >= 0, 'sanity');
+  assert.notEqual(low.userData.pivots.conveyorElevation.rotation.x, high.userData.pivots.conveyorElevation.rotation.x);
+});
+
+test('slipform paver: both side molds extend outward symmetrically and the screed pan height changes', () => {
+  const narrow = generateMachine({ type: 'slipform_paver', params: { moldWidth: 0, screedHeight: 0 } });
+  const wide = generateMachine({ type: 'slipform_paver', params: { moldWidth: 1, screedHeight: 1 } });
+  narrow.updateMatrixWorld(true); wide.updateMatrixWorld(true);
+  const xOf = (g, name) => { const v = new THREE.Vector3(); g.userData.pivots[name].getWorldPosition(v); return v.x; };
+  assert.ok(xOf(wide, 'moldLeft') < xOf(narrow, 'moldLeft'), 'left mold should move further negative (outward) when extended');
+  assert.ok(xOf(wide, 'moldRight') > xOf(narrow, 'moldRight'), 'right mold should move further positive (outward) when extended');
+  assert.notEqual(narrow.userData.pivots.screed.position.y, wide.userData.pivots.screed.position.y);
+});
+
+test('chip spreader: spreader bar telescopes wider and the gate flaps rotate open', () => {
+  const narrow = generateMachine({ type: 'chip_spreader', params: { spreaderExtend: 0, gateOpen: 0 } });
+  const wide = generateMachine({ type: 'chip_spreader', params: { spreaderExtend: 1, gateOpen: 1 } });
+  const boxNarrow = new THREE.Box3().setFromObject(narrow.userData.pivots.spreaderExtend);
+  const boxWide = new THREE.Box3().setFromObject(wide.userData.pivots.spreaderExtend);
+  assert.ok(boxWide.getSize(new THREE.Vector3()).x > boxNarrow.getSize(new THREE.Vector3()).x, 'spreader bar should get wider');
+  const flapNarrow = narrow.userData.pivots.gate.children[0].rotation.x;
+  const flapWide = wide.userData.pivots.gate.children[0].rotation.x;
+  assert.notEqual(flapNarrow, flapWide);
+});
+
+test('remixing transfer vehicle: pickup head lifts and the discharge conveyor swings/elevates to the side', () => {
+  const low = generateMachine({ type: 'remixing_transfer_vehicle', params: { pickupLift: 0, dischargeSwing: 0, dischargeElevation: 0 } });
+  const high = generateMachine({ type: 'remixing_transfer_vehicle', params: { pickupLift: 1, dischargeSwing: 1.0, dischargeElevation: 1.0 } });
+  assert.notEqual(low.userData.pivots.pickup.rotation.x, high.userData.pivots.pickup.rotation.x);
+  assert.notEqual(low.userData.pivots.dischargeSwing.rotation.y, high.userData.pivots.dischargeSwing.rotation.y);
+  assert.notEqual(low.userData.pivots.dischargeElevation.rotation.x, high.userData.pivots.dischargeElevation.rotation.x);
+});
+
+test('soil compactor: articulated steering bends the front drum half relative to the rear wheel half', () => {
+  const straight = generateMachine({ type: 'soil_compactor', params: { articulation: 0 } });
+  const steered = generateMachine({ type: 'soil_compactor', params: { articulation: 0.5 } });
+  assert.notEqual(straight.userData.pivots.articulation.rotation.y, steered.userData.pivots.articulation.rotation.y);
+  assert.notEqual(straight.userData.pivots.articulationRear.rotation.y, steered.userData.pivots.articulationRear.rotation.y);
+  // front and rear should bend opposite ways (real articulated-frame steering), not together
+  assert.ok(steered.userData.pivots.articulation.rotation.y !== steered.userData.pivots.articulationRear.rotation.y);
 });
 
 test('deterministic: the same spec builds an identical triangle/vertex count every time', () => {

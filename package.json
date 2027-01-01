@@ -1,7 +1,7 @@
 {
   "name": "@lewismoten/avioweave-heavy-equipment",
-  "version": "0.1.0",
-  "description": "AvioWeave Heavy Equipment: procedural three.js construction and paving machinery (excavator, bulldozer, dump truck, wheel loader, backhoe loader, mobile crane) with articulated booms, blades, buckets and outriggers. Part of the AvioWeave family.",
+  "version": "0.2.0",
+  "description": "AvioWeave Heavy Equipment: procedural three.js construction, paving and compaction machinery (excavator, bulldozer, dump truck, wheel loader, backhoe loader, mobile crane, cold planer, slipform paver, chip spreader, remixing transfer vehicle, soil compactor) with articulated booms, blades, buckets, conveyors and outriggers. Part of the AvioWeave family.",
   "type": "module",
   "main": "src/index.js",
   "exports": {

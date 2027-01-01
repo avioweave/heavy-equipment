@@ -5,6 +5,7 @@ import { CATALOG, normalizeType } from './catalog.js';
 import { createMaterials } from './material.js';
 import {
   buildExcavator, buildBulldozer, buildDumpTruck, buildWheelLoader, buildBackhoeLoader, buildMobileCrane,
+  buildColdPlaner, buildSlipformPaver, buildChipSpreader, buildRemixingTransferVehicle, buildSoilCompactor,
 } from './build.js';
 
 const BUILDERS = {
@@ -14,6 +15,11 @@ const BUILDERS = {
   wheel_loader: buildWheelLoader,
   backhoe_loader: buildBackhoeLoader,
   mobile_crane: buildMobileCrane,
+  cold_planer: buildColdPlaner,
+  slipform_paver: buildSlipformPaver,
+  chip_spreader: buildChipSpreader,
+  remixing_transfer_vehicle: buildRemixingTransferVehicle,
+  soil_compactor: buildSoilCompactor,
 };
 
 /** Fill in catalog defaults + sane articulation defaults for a (possibly partial) input. */

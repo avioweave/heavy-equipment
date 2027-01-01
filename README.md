@@ -24,10 +24,10 @@ Note: "rack ddistributors" above is Lewis's own typo for **rack distributors** (
 paving-train component that spreads aggregate/chips ahead of a paver or chip
 spreader) — corrected in the catalog below, kept verbatim in the quote above.
 
-## What's built (v1)
+## What's built (v1/v2)
 
 A live three.js demo — **[avioweave.github.io/heavy-equipment](https://avioweave.github.io/heavy-equipment/)**
-— with six genuinely distinct, fully procedural machine types, each with its own articulated geometry
+— with eleven genuinely distinct, fully procedural machine types, each with its own articulated geometry
 (not a shared box with a different paint job):
 
 | Type | Locomotion | Distinct silhouette / articulation |
@@ -38,13 +38,18 @@ A live three.js demo — **[avioweave.github.io/heavy-equipment](https://aviowea
 | **Wheel loader** | wheels, articulated steer | Z-bar lift arm + curling bucket, front/rear frame articulation |
 | **Backhoe loader** | wheels | front loader bucket **and** an independent rear-mounted swinging backhoe boom/stick/bucket, plus stabilizer legs |
 | **Mobile (hydraulic truck) crane** | wheels, multi-axle | telescoping boom on a turntable, deployable outriggers, hook block on a cable |
+| **Cold planer** | tracks, 4 legs | toothed milling drum slung under a height-adjustable frame, swinging/elevating primary conveyor |
+| **Slipform paver** | tracks, outrigger legs | straddle-mounted crawlers wider than the machine, independently extending left/right side mold forms, height-adjustable trailing screed pan |
+| **Chip spreader** | wheels | hopper feeding a telescoping full-width spreader bar with rotating discharge gate flaps |
+| **Remixing transfer vehicle** | tracks | raisable front pickup head/conveyor, internal surge hopper with a remixing auger, swinging/elevating side discharge conveyor |
+| **Soil compactor (vibratory roller)** | drum (articulated) | front smooth steel drum and rear rubber-tired axle joined by an articulated steering hinge that bends in opposite directions, like a real single-drum roller |
 
-Full catalog of the 30 types Lewis listed is below — the six above are what actually has procedural
+Full catalog of the 30 types Lewis listed is below — the eleven above are what actually has procedural
 three.js geometry today. See [Status](#status) for the rest.
 
 ## Catalog
 
-Grouped by function rather than as a flat list. **✅ = has real procedural geometry in v1** (see above);
+Grouped by function rather than as a flat list. **✅ = has real procedural geometry in v1/v2** (see above);
 everything else here is scope for future repo work, not yet built.
 
 ### Earthmoving
@@ -64,11 +69,11 @@ everything else here is scope for future repo work, not yet built.
 
 The sequence of machines that mill, haul, place and finish a road surface.
 
-- Cold planers (asphalt milling machines)
-- Remixing transfer vehicles (material transfer vehicles used ahead of pavers)
+- Cold planers (asphalt milling machines) ✅
+- Remixing transfer vehicles (material transfer vehicles used ahead of pavers) ✅
 - Asphalt pavers
-- Slipform pavers (concrete)
-- Chip spreaders
+- Slipform pavers (concrete) ✅
+- Chip spreaders ✅
 - Rack distributors (aggregate distributors — Lewis's "rack ddistributors")
 - Shoulder spreaders
 - Line striping machines
@@ -89,19 +94,21 @@ The sequence of machines that mill, haul, place and finish a road surface.
 
 ### Compaction
 
-- Soil compactors
+- Soil compactors ✅ (shipped in v2 as the vibratory roller)
 - Road reclaimers
 - Hydraulic breakers
 
 ## Status
 
-Six machine types (excavator, bulldozer, dump truck, wheel loader, backhoe loader, mobile crane) have
-real procedural three.js geometry, a browser demo, and a test suite — see
-[What's built (v1)](#whats-built-v1). The rest of the catalog above (skid steer loaders, trenchers,
-scrapers, motor graders, tractors, the whole paving train, forklifts, scissor lifts, pile drivers,
-cement/concrete mixers, compactors, road reclaimers, hydraulic breakers) is future work: real geometry,
-not boxes, following the same pattern (per-type builder in `src/build.js`, shared track/wheel/cab/arm
-helpers, a catalog entry, demo wiring, tests).
+Eleven machine types (excavator, bulldozer, dump truck, wheel loader, backhoe loader, mobile crane,
+cold planer, slipform paver, chip spreader, remixing transfer vehicle, soil compactor) have real
+procedural three.js geometry, a browser demo, and a test suite — see [What's built](#what-s-built-v1-v2).
+The rest of the catalog above (skid steer loaders, trenchers, scrapers, motor graders, tractors,
+asphalt pavers, rack distributors, shoulder spreaders, line striping machines, asphalt plants,
+forklifts, hydraulic cranes, scissor lifts, pile drivers, cement/concrete mixers, road reclaimers,
+hydraulic breakers) is future work: real geometry, not boxes, following the same pattern (per-type
+builder in `src/build.js`, shared track/wheel/cab/arm/conveyor/drum helpers, a catalog entry, demo
+wiring, tests).
 
 ## License
 

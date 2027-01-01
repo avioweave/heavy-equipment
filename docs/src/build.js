@@ -205,6 +205,48 @@ export function buildOutrigger(length, mats, extend = 0) {
   return g;
 }
 
+/** A plain conveyor trough + belt, origin at its low/base end, extends along local +Z. */
+export function buildConveyor(length, width, height, mats) {
+  const g = new THREE.Group();
+  const trough = new THREE.Mesh(new THREE.BoxGeometry(width, height * 0.3, length), mats.darkSteel);
+  trough.position.set(0, height * 0.15, length / 2);
+  g.add(trough);
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(width * 0.86, height * 0.06, length * 0.98), mats.rubber);
+  belt.position.set(0, height * 0.32, length / 2);
+  g.add(belt);
+  for (const side of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(width * 0.06, height * 0.34, length), mats.steel);
+    rail.position.set(side * width * 0.47, height * 0.32, length / 2);
+    g.add(rail);
+  }
+  return g;
+}
+
+/** A horizontal cutting/roller drum spanning local X, origin at its own axle centre. */
+export function buildDrum(span, radius, mats, detail = 1, toothed = true) {
+  const g = new THREE.Group();
+  const seg = detail >= 1 ? 20 : 10;
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, span, seg), mats.darkSteel);
+  drum.rotation.z = Math.PI / 2;
+  g.add(drum);
+  if (toothed) {
+    const toothCount = detail >= 1 ? 10 : 5;
+    for (let i = 0; i < toothCount; i++) {
+      const a = (i / toothCount) * Math.PI * 2;
+      const t = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.14, radius * 0.5, 4), mats.steel);
+      t.position.set((i % 2 === 0 ? -1 : 1) * span * 0.42, Math.sin(a) * radius, Math.cos(a) * radius);
+      t.rotation.x = a;
+      g.add(t);
+    }
+  }
+  return g;
+}
+
+/** A short crawler track used as a fixed-height support leg (cold planer / slipform paver style). */
+export function buildSupportTrack(len, w, h, mats, detail = 1) {
+  return buildTrackUnit(len, h, w, mats, detail);
+}
+
 // ---------------------------------------------------------------- per-type builders
 // Each returns { group, pivots: {...named THREE.Object3D for articulation...} }.
 
@@ -547,4 +589,283 @@ export function buildMobileCrane(dims, mats, p = {}) {
   }
 
   return { group, pivots: { house, boom: boomPivot, hook: hookGroup, outriggers: outGroup } };
+}
+
+export function buildColdPlaner(dims, mats, p = {}) {
+  const [L, W, H] = dims;
+  const frameLift = p.frameLift ?? 0.4; // 0..1: milling-depth frame height over the tracks
+  const conveyorSwing = p.conveyorSwing ?? 0.3; // yaw
+  const conveyorElevation = p.conveyorElevation ?? 0.4; // pitch
+  const detail = p.detail ?? 1;
+
+  const group = new THREE.Group();
+  const legLen = L * 0.22, legW = W * 0.24, legH = H * 0.22;
+  const legTopY = legH * 0.62;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const leg = buildSupportTrack(legLen, legW, legH, mats, detail);
+      leg.position.set(sx * (W / 2 - legW / 2), 0, sz * (L / 2 - legLen * 0.7));
+      group.add(leg);
+    }
+  }
+
+  const frameLiftGroup = new THREE.Group();
+  frameLiftGroup.position.y = legTopY + H * 0.08 + frameLift * H * 0.32;
+  group.add(frameLiftGroup);
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, H * 0.22, L * 0.74), mats.body);
+  chassis.position.set(0, H * 0.11, 0);
+  frameLiftGroup.add(chassis);
+
+  const drumHousing = new THREE.Mesh(new THREE.BoxGeometry(W * 0.92, H * 0.3, L * 0.22), mats.accent);
+  drumHousing.position.set(0, -H * 0.06, -L * 0.04);
+  frameLiftGroup.add(drumHousing);
+  const drum = buildDrum(W * 0.82, H * 0.12, mats, detail, true);
+  drum.position.set(0, -H * 0.2, -L * 0.04);
+  frameLiftGroup.add(drum);
+
+  const console_ = new THREE.Mesh(new THREE.BoxGeometry(W * 0.2, H * 0.34, L * 0.18), mats.body);
+  console_.position.set(-W * 0.32, H * 0.34, L * 0.22);
+  frameLiftGroup.add(console_);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(W * 0.17, H * 0.14, L * 0.15), mats.glass);
+  glass.position.set(-W * 0.32, H * 0.48, L * 0.22);
+  frameLiftGroup.add(glass);
+
+  const engineHood = new THREE.Mesh(new THREE.BoxGeometry(W * 0.5, H * 0.26, L * 0.28), mats.accent);
+  engineHood.position.set(0.05 * W, H * 0.33, -L * 0.24);
+  frameLiftGroup.add(engineHood);
+
+  const conveyorBase = new THREE.Group();
+  conveyorBase.position.set(0.1 * W, H * 0.28, L * 0.3);
+  frameLiftGroup.add(conveyorBase);
+  const conveyorSwingGroup = new THREE.Group();
+  conveyorSwingGroup.rotation.y = conveyorSwing;
+  conveyorBase.add(conveyorSwingGroup);
+  const conveyorElevGroup = new THREE.Group();
+  conveyorElevGroup.rotation.x = -conveyorElevation;
+  conveyorSwingGroup.add(conveyorElevGroup);
+  const conveyor = buildConveyor(L * 0.5, W * 0.18, H * 0.22, mats);
+  conveyorElevGroup.add(conveyor);
+
+  return { group, pivots: { frameLift: frameLiftGroup, conveyorSwing: conveyorSwingGroup, conveyorElevation: conveyorElevGroup } };
+}
+
+export function buildSlipformPaver(dims, mats, p = {}) {
+  const [L, W, H] = dims;
+  const frameLift = p.frameLift ?? 0.5;
+  const moldWidth = p.moldWidth ?? 0.3; // 0..1: side-form outward extend
+  const screedHeight = p.screedHeight ?? 0.3; // 0..1: trailing pan float height
+  const detail = p.detail ?? 1;
+  const armSpan = W * 1.5;
+
+  const group = new THREE.Group();
+  const legLen = L * 0.2, legW = W * 0.16, legH = H * 0.2;
+  const legTopY = legH * 0.62;
+  for (const sx of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry((armSpan - W) / 2, H * 0.08, legLen * 1.2), mats.steel);
+    arm.position.set(sx * (W / 2 + (armSpan - W) / 4), legTopY + H * 0.04, 0);
+    group.add(arm);
+    for (const sz of [-1, 1]) {
+      const leg = buildSupportTrack(legLen, legW, legH, mats, detail);
+      leg.position.set(sx * (armSpan / 2 - legW / 2), 0, sz * (L / 2 - legLen * 0.7));
+      group.add(leg);
+    }
+  }
+
+  const frameLiftGroup = new THREE.Group();
+  frameLiftGroup.position.y = legTopY + H * 0.1 + frameLift * H * 0.3;
+  group.add(frameLiftGroup);
+
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(W * 0.5, H * 0.18, L * 0.9), mats.body);
+  spine.position.set(0, H * 0.1, 0);
+  frameLiftGroup.add(spine);
+
+  const hopper = new THREE.Mesh(new THREE.BoxGeometry(W * 0.9, H * 0.28, L * 0.16), mats.accent);
+  hopper.position.set(0, H * 0.2, L * 0.36);
+  frameLiftGroup.add(hopper);
+
+  for (const side of [-1, 1]) {
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(W * 0.36, H * 0.06, L * 0.3), mats.steel);
+    platform.position.set(side * W * 0.42, H * 0.05, -L * 0.05);
+    frameLiftGroup.add(platform);
+  }
+
+  const auger = buildDrum(W * 0.88, H * 0.06, mats, detail, false);
+  auger.position.set(0, -H * 0.02, -L * 0.18);
+  frameLiftGroup.add(auger);
+
+  const moldPivots = {};
+  for (const [name, side] of [['moldLeft', -1], ['moldRight', 1]]) {
+    const moldPivot = new THREE.Group();
+    moldPivot.position.set(side * (W / 2), 0, -L * 0.3);
+    frameLiftGroup.add(moldPivot);
+    moldPivot.position.x += side * moldWidth * W * 0.25;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(W * 0.06, H * 0.5, L * 0.5), mats.darkSteel);
+    plate.position.set(0, -H * 0.1, 0);
+    moldPivot.add(plate);
+    moldPivots[name] = moldPivot;
+  }
+
+  const screedPivot = new THREE.Group();
+  screedPivot.position.set(0, legTopY - H * 0.1 + screedHeight * H * 0.2, -L * 0.52);
+  group.add(screedPivot);
+  const pan = new THREE.Mesh(new THREE.BoxGeometry(W * 1.3, H * 0.08, L * 0.2), mats.steel);
+  pan.position.set(0, 0, -L * 0.08);
+  screedPivot.add(pan);
+
+  return { group, pivots: { frameLift: frameLiftGroup, ...moldPivots, screed: screedPivot } };
+}
+
+export function buildChipSpreader(dims, mats, p = {}) {
+  const [L, W, H] = dims;
+  const gateOpen = p.gateOpen ?? 0.3; // 0..1
+  const spreaderExtend = p.spreaderExtend ?? 0.5; // 0..1
+  const detail = p.detail ?? 1;
+  const wheelR = H * 0.2;
+
+  const group = new THREE.Group();
+  const axles = [L * 0.26, -L * 0.18, -L * 0.34];
+  const axleGroup = buildWheelAxles(axles, W * 0.86, wheelR, W * 0.16, mats, detail);
+  group.add(axleGroup);
+  const topY = wheelR * 1.9;
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(W * 0.5, H * 0.14, L * 0.86), mats.steel);
+  chassis.position.set(0, topY, 0);
+  group.add(chassis);
+
+  const cab = buildCab(W * 0.44, H * 0.44, L * 0.18, mats);
+  cab.position.set(0, topY, L * 0.36);
+  group.add(cab);
+
+  const hopper = new THREE.Mesh(new THREE.BoxGeometry(W * 0.82, H * 0.4, L * 0.32), mats.body);
+  hopper.position.set(0, topY + H * 0.24, -L * 0.02);
+  group.add(hopper);
+  const hopperFront = new THREE.Mesh(new THREE.BoxGeometry(W * 0.82, H * 0.38, H * 0.06), mats.body);
+  hopperFront.position.set(0, topY + H * 0.22, L * 0.12);
+  hopperFront.rotation.x = 0.5;
+  group.add(hopperFront);
+
+  const spreaderExtendGroup = new THREE.Group();
+  spreaderExtendGroup.position.set(0, topY - H * 0.05, -L * 0.44);
+  group.add(spreaderExtendGroup);
+  const barLen = Math.max(0.4, W * (0.7 + spreaderExtend * 0.7));
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(barLen, H * 0.14, H * 0.14), mats.darkSteel);
+  spreaderExtendGroup.add(bar);
+
+  const gateGroup = new THREE.Group();
+  gateGroup.position.set(0, -H * 0.06, 0);
+  spreaderExtendGroup.add(gateGroup);
+  const chuteCount = 5;
+  for (let i = 0; i < chuteCount; i++) {
+    const flap = new THREE.Mesh(new THREE.BoxGeometry(barLen / chuteCount * 0.8, H * 0.02, H * 0.16), mats.hazard);
+    flap.position.set((i - (chuteCount - 1) / 2) * (barLen / chuteCount), 0, H * 0.08);
+    flap.rotation.x = -gateOpen * 0.9;
+    gateGroup.add(flap);
+  }
+
+  return { group, pivots: { spreaderExtend: spreaderExtendGroup, gate: gateGroup } };
+}
+
+export function buildRemixingTransferVehicle(dims, mats, p = {}) {
+  const [L, W, H] = dims;
+  const pickupLift = p.pickupLift ?? 0.3; // 0..1
+  const dischargeSwing = p.dischargeSwing ?? 0.2; // yaw
+  const dischargeElevation = p.dischargeElevation ?? 0.35; // pitch
+  const detail = p.detail ?? 1;
+
+  const group = new THREE.Group();
+  const { group: under, topY } = buildTrackUndercarriage(L, W, H, mats, detail);
+  group.add(under);
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(W * 0.9, H * 0.16, L * 0.8), mats.steel);
+  chassis.position.set(0, topY + H * 0.08, 0);
+  group.add(chassis);
+
+  const hopper = new THREE.Mesh(new THREE.BoxGeometry(W * 0.84, H * 0.5, L * 0.5), mats.body);
+  hopper.position.set(0, topY + H * 0.42, -L * 0.04);
+  group.add(hopper);
+  const internalAuger = buildDrum(L * 0.42, H * 0.07, mats, detail, false);
+  internalAuger.rotation.y = Math.PI / 2;
+  internalAuger.position.set(0, topY + H * 0.2, -L * 0.04);
+  group.add(internalAuger);
+
+  const cab = buildCab(W * 0.3, H * 0.4, L * 0.18, mats);
+  cab.position.set(W * 0.3, topY + H * 0.2, L * 0.34);
+  group.add(cab);
+
+  const pickupPivot = new THREE.Group();
+  pickupPivot.position.set(0, topY + H * 0.04, L * 0.4);
+  group.add(pickupPivot);
+  pickupPivot.rotation.x = -(pickupLift * 0.5 - 0.2);
+  const pickupLen = L * 0.34;
+  const pickupBox = new THREE.Mesh(new THREE.BoxGeometry(W * 0.72, H * 0.14, pickupLen), mats.darkSteel);
+  pickupBox.position.z = pickupLen / 2;
+  pickupPivot.add(pickupBox);
+  const pickupHead = buildDrum(W * 0.7, H * 0.1, mats, detail, true);
+  pickupHead.position.z = pickupLen;
+  pickupPivot.add(pickupHead);
+
+  const dischargeBase = new THREE.Group();
+  dischargeBase.position.set(0, topY + H * 0.62, -L * 0.3);
+  group.add(dischargeBase);
+  const dischargeSwingGroup = new THREE.Group();
+  dischargeSwingGroup.rotation.y = dischargeSwing;
+  dischargeBase.add(dischargeSwingGroup);
+  const dischargeElevGroup = new THREE.Group();
+  dischargeElevGroup.rotation.x = -dischargeElevation;
+  dischargeSwingGroup.add(dischargeElevGroup);
+  const dischargeConveyor = buildConveyor(L * 0.46, W * 0.18, H * 0.18, mats);
+  dischargeElevGroup.add(dischargeConveyor);
+
+  return { group, pivots: { pickup: pickupPivot, dischargeSwing: dischargeSwingGroup, dischargeElevation: dischargeElevGroup } };
+}
+
+export function buildSoilCompactor(dims, mats, p = {}) {
+  const [L, W, H] = dims;
+  const articulation = p.articulation ?? 0; // radians, steer joint between front drum half and rear wheel half
+  const detail = p.detail ?? 1;
+  const drumR = H * 0.3;
+  const wheelR = H * 0.22;
+
+  const group = new THREE.Group();
+
+  const hinge = new THREE.Group();
+  hinge.position.set(0, drumR, 0);
+  group.add(hinge);
+  const hingePost = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.08, H * 0.08, H * 0.3, 10), mats.darkSteel);
+  hinge.add(hingePost);
+
+  const frontPivot = new THREE.Group();
+  frontPivot.rotation.y = articulation;
+  hinge.add(frontPivot);
+  const drumArm = new THREE.Mesh(new THREE.BoxGeometry(W * 0.5, H * 0.12, L * 0.3), mats.steel);
+  drumArm.position.z = L * 0.15;
+  frontPivot.add(drumArm);
+  const drum = buildDrum(W * 0.94, drumR, mats, detail, false);
+  drum.position.set(0, -drumR * 0.12, L * 0.3);
+  frontPivot.add(drum);
+  const frontWeight = new THREE.Mesh(new THREE.BoxGeometry(W * 0.4, H * 0.18, L * 0.12), mats.accent);
+  frontWeight.position.set(0, H * 0.16, L * 0.4);
+  frontPivot.add(frontWeight);
+
+  const rearPivot = new THREE.Group();
+  rearPivot.rotation.y = -articulation;
+  hinge.add(rearPivot);
+  const rearArm = new THREE.Mesh(new THREE.BoxGeometry(W * 0.5, H * 0.12, L * 0.26), mats.steel);
+  rearArm.position.z = -L * 0.13;
+  rearPivot.add(rearArm);
+  const rearAxle = buildWheelAxles([-L * 0.3], W * 0.8, wheelR, W * 0.2, mats, detail);
+  rearAxle.position.y = -drumR + wheelR;
+  rearPivot.add(rearAxle);
+  const rearChassis = new THREE.Mesh(new THREE.BoxGeometry(W * 0.58, H * 0.22, L * 0.34), mats.body);
+  rearChassis.position.set(0, H * 0.14, -L * 0.28);
+  rearPivot.add(rearChassis);
+  const cab = buildCab(W * 0.42, H * 0.4, L * 0.16, mats);
+  cab.position.set(0, H * 0.25, -L * 0.2);
+  rearPivot.add(cab);
+  const engineHood = new THREE.Mesh(new THREE.BoxGeometry(W * 0.5, H * 0.2, L * 0.16), mats.accent);
+  engineHood.position.set(0, H * 0.24, -L * 0.42);
+  rearPivot.add(engineHood);
+
+  return { group, pivots: { articulation: frontPivot, articulationRear: rearPivot } };
 }

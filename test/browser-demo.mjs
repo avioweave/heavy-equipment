@@ -54,7 +54,17 @@ await shot('backhoe-loader-stowed', { view: 'single', type: 'backhoe_loader', pa
 await shot('backhoe-loader-digging', { view: 'single', type: 'backhoe_loader', params: { stabilizersDown: true, boomAngle: 1.4, stickAngle: -0.3 } });
 await shot('mobile-crane-stowed', { view: 'single', type: 'mobile_crane', params: { boomElevation: 0.05, boomExtend: 0, outriggerExtend: 0 } });
 await shot('mobile-crane-lifting', { view: 'single', type: 'mobile_crane', params: { boomElevation: 1.1, boomExtend: 1, outriggerExtend: 1 } });
-await shot('catalog-all-six', { view: 'catalog' });
+await shot('cold-planer-low', { view: 'single', type: 'cold_planer', params: { frameLift: 0, conveyorSwing: 0, conveyorElevation: 0 } });
+await shot('cold-planer-high', { view: 'single', type: 'cold_planer', params: { frameLift: 1, conveyorSwing: 0.8, conveyorElevation: 1.0 } });
+await shot('slipform-paver-narrow', { view: 'single', type: 'slipform_paver', params: { moldWidth: 0, screedHeight: 0 } });
+await shot('slipform-paver-wide', { view: 'single', type: 'slipform_paver', params: { moldWidth: 1, screedHeight: 1 } });
+await shot('chip-spreader-closed', { view: 'single', type: 'chip_spreader', params: { spreaderExtend: 0, gateOpen: 0 } });
+await shot('chip-spreader-open', { view: 'single', type: 'chip_spreader', params: { spreaderExtend: 1, gateOpen: 1 } });
+await shot('remixing-transfer-stowed', { view: 'single', type: 'remixing_transfer_vehicle', params: { pickupLift: 0, dischargeSwing: 0, dischargeElevation: 0 } });
+await shot('remixing-transfer-deployed', { view: 'single', type: 'remixing_transfer_vehicle', params: { pickupLift: 1, dischargeSwing: 1.0, dischargeElevation: 1.0 } });
+await shot('soil-compactor-straight', { view: 'single', type: 'soil_compactor', params: { articulation: 0 } });
+await shot('soil-compactor-steered', { view: 'single', type: 'soil_compactor', params: { articulation: 0.5 } });
+await shot('catalog-all-eleven', { view: 'catalog' });
 
 results.errors = errors;
 fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));

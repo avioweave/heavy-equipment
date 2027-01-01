@@ -2,7 +2,8 @@
 // lifting, concrete, compaction) but only the six types below have real procedural geometry so far;
 // everything else in the README's full wishlist is future work (see README "Status").
 //
-// locomotion: 'tracks' | 'wheels' — drives which undercarriage builder gets used in build.js.
+// locomotion: 'tracks' | 'wheels' | 'drum' — drives which undercarriage builder gets used in build.js
+// ('drum' = articulated single-drum roller, front steel drum doubles as its own running gear).
 // size: [length, width, height] in metres, roughly to scale against each other (not to any single
 // real machine's exact spec sheet).
 
@@ -54,6 +55,46 @@ export const CATALOG = {
     size: [11.5, 2.6, 3.7],
     body: 0xd6271b,
     accent: 0xdddddd,
+  },
+  cold_planer: {
+    label: 'Cold planer',
+    group: 'paving',
+    locomotion: 'tracks',
+    size: [8.6, 2.5, 2.2],
+    body: 0xffcc00,
+    accent: 0x2a2a2a,
+  },
+  slipform_paver: {
+    label: 'Slipform paver',
+    group: 'paving',
+    locomotion: 'tracks',
+    size: [9.4, 2.8, 2.6],
+    body: 0xd4451a,
+    accent: 0x2a2a2a,
+  },
+  chip_spreader: {
+    label: 'Chip spreader',
+    group: 'paving',
+    locomotion: 'wheels',
+    size: [7.4, 2.6, 2.9],
+    body: 0xffcc00,
+    accent: 0x1a1a1a,
+  },
+  remixing_transfer_vehicle: {
+    label: 'Remixing transfer vehicle',
+    group: 'paving',
+    locomotion: 'tracks',
+    size: [8.8, 2.9, 3.4],
+    body: 0xd6271b,
+    accent: 0x1a1a1a,
+  },
+  soil_compactor: {
+    label: 'Soil compactor (vibratory roller)',
+    group: 'compaction',
+    locomotion: 'drum',
+    size: [6.6, 2.2, 2.9],
+    body: 0xf2b705,
+    accent: 0x2a2a2a,
   },
 };
 
