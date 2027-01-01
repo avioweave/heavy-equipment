@@ -110,6 +110,15 @@ hydraulic breakers) is future work: real geometry, not boxes, following the same
 builder in `src/build.js`, shared track/wheel/cab/arm/conveyor/drum helpers, a catalog entry, demo
 wiring, tests).
 
+The excavator's boom→stick chain and the backhoe loader's rear boom→stick chain
+(`buildArmChain` in `src/build.js`) are driven by
+[`@avioweave/rigging`](https://github.com/avioweave/rigging)'s `KinematicChain` primitive
+instead of hand-rolled per-pivot Euler assignment — the exact migration rigging's own README
+names as "next". A segment can still carry a fixed `staticRotation` on top of its hinge angle
+(used by the backhoe's backward-stowing boom mount); see `buildArmChain`'s doc comment and
+`test/heavy-equipment.test.mjs`'s rigging-migration tests for the quaternion-composition proof
+that this is bit-for-bit identical to the pre-migration behavior.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

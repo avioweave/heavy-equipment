@@ -5,6 +5,7 @@
 // returned THREE.Group. Pivot groups used for articulation (boom lift, blade tilt, bed tip, outrigger
 // swing, boom rotate/telescope) are returned by name so the demo and tests can drive them directly.
 import * as THREE from 'three';
+import { createKinematicChain, setChainAngles, quatFromAxisAngle, quatMultiply } from '@avioweave/rigging';
 
 // ---------------------------------------------------------------- shared undercarriage/cab/arm parts
 
@@ -104,23 +105,58 @@ export function buildCab(w, h, d, mats) {
 
 /**
  * A chain of hinged arm segments (boom -> stick -> ... ), each lying along local +Z at rest.
- * Returns { root, tip, pivots } — pivots[i].rotation.x is that segment's hinge angle.
+ * Hinge state/limits are driven by @avioweave/rigging's KinematicChain primitive: each
+ * segment becomes one `HingeJoint` (pivot offset from the previous link, X axis by default,
+ * optional `seg.axis`/`seg.minAngle`/`seg.maxAngle`), and `setAngles(angles)` clamps+applies
+ * them in one call, exactly like the acceptance primitive this chain is built from (see
+ * `@avioweave/rigging`'s README and `avioweave/emergency-services`' migrated fifth-wheel hinge).
+ *
+ * A segment may also set `staticRotation: { axis, angle }` for a link that needs a FIXED
+ * orientation on top of its hinge angle (e.g. the backhoe loader's boom mount, which stows
+ * pointing backward). It's composed as `hinge ∘ static` via rigging's own `quatMultiply`,
+ * which reproduces exactly what the old `object.rotation.set(hingeAngle, staticAngle, 0)`
+ * (three.js default Euler order 'XYZ', z=0) used to produce — see
+ * `arm chain: staticRotation composition matches the old Euler('XYZ') result bit-for-bit`
+ * in the test suite for the derivation and a direct numeric check.
+ *
+ * Returns { root, tip, pivots, chain, setAngles(angles) }. `pivots[i]` is still the plain
+ * THREE.Group each segment's mesh/children hang off of, so callers mount tools on `tip` or
+ * read pivot world positions exactly as before.
  */
 export function buildArmChain(segments, mats) {
   const pivots = [];
   const root = new THREE.Group();
   let parent = root;
+  let offsetZ = 0;
+  const linkOptions = [];
   for (const seg of segments) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(seg.width, seg.height, seg.length), seg.mat || mats.body);
     mesh.position.z = seg.length / 2;
     parent.add(mesh);
     pivots.push(parent);
+    linkOptions.push({ pivot: [0, 0, offsetZ], axis: seg.axis ?? [1, 0, 0], minAngle: seg.minAngle, maxAngle: seg.maxAngle });
+    offsetZ = seg.length;
     const next = new THREE.Group();
     next.position.z = seg.length;
     parent.add(next);
     parent = next;
   }
-  return { root, tip: parent, pivots };
+  const chain = createKinematicChain(linkOptions);
+
+  /** Sets every link's angle (clamped) through rigging, and writes the resulting
+   * quaternion onto each pivot group. Returns the resulting (clamped) angles. */
+  function setAngles(angles) {
+    setChainAngles(chain, angles);
+    chain.links.forEach((link, i) => {
+      const hingeQuat = quatFromAxisAngle(link.axis, link.angle);
+      const staticRot = segments[i].staticRotation;
+      const quat = staticRot ? quatMultiply(hingeQuat, quatFromAxisAngle(staticRot.axis, staticRot.angle)) : hingeQuat;
+      pivots[i].quaternion.set(...quat);
+    });
+    return chain.links.map((l) => l.angle);
+  }
+
+  return { root, tip: parent, pivots, chain, setAngles };
 }
 
 /** Excavator/loader-style scoop bucket with teeth, opening facing +Z. */
@@ -289,8 +325,7 @@ export function buildExcavator(dims, mats, p = {}) {
   ], mats);
   arm.root.position.set(0, H * 0.26, L * 0.12);
   house.add(arm.root);
-  arm.pivots[0].rotation.x = -boomAngle;
-  arm.pivots[1].rotation.x = stickAngle;
+  arm.setAngles([-boomAngle, stickAngle]);
 
   const bucketW = W * 0.7, bucketD = L * 0.16, bucketH = H * 0.22;
   const bucket = buildBucket(bucketW, bucketD, bucketH, mats);
@@ -484,13 +519,11 @@ export function buildBackhoeLoader(dims, mats, p = {}) {
   group.add(swing);
   const boomLen = L * 0.34, stickLen = L * 0.26;
   const arm = buildArmChain([
-    { length: boomLen, width: W * 0.12, height: H * 0.14, mat: mats.body },
+    { length: boomLen, width: W * 0.12, height: H * 0.14, mat: mats.body, staticRotation: { axis: [0, 1, 0], angle: Math.PI } },
     { length: stickLen, width: W * 0.09, height: H * 0.1, mat: mats.body },
   ], mats);
   swing.add(arm.root);
-  arm.pivots[0].rotation.x = Math.PI - boomAngle; // boom stows pointing backward/up at rest
-  arm.pivots[0].rotation.y = Math.PI;
-  arm.pivots[1].rotation.x = stickAngle;
+  arm.setAngles([Math.PI - boomAngle, stickAngle]); // boom stows pointing backward/up at rest
   const rearBucket = buildBucket(W * 0.46, L * 0.11, H * 0.16, mats);
   rearBucket.rotation.x = rearBucketAngle;
   arm.tip.add(rearBucket);

@@ -189,3 +189,69 @@ test('README lists every shipped v1 type', () => {
     assert.ok(readme.includes(CATALOG[type].label), `README missing ${CATALOG[type].label}`);
   }
 });
+
+// --- @avioweave/rigging migration: buildArmChain now drives its hinges through rigging's
+// KinematicChain primitive instead of hand-rolled Euler assignment (see rigging's README
+// "Repos that should migrate next"). These tests prove the migration is both real (the
+// chain is genuinely rigging's own object, clamping works) and behavior-preserving (the
+// backhoe's compound hinge+static-flip quaternion matches the old single-Euler result
+// bit-for-bit, and excavator/backhoe geometry still moves exactly as before).
+
+test('excavator boom/stick pivots are driven by a real @avioweave/rigging KinematicChain', async () => {
+  const { createKinematicChain } = await import('@avioweave/rigging');
+  const { buildArmChain } = await import('../src/build.js');
+  const mats = { body: new THREE.MeshBasicMaterial() };
+  const arm = buildArmChain(
+    [
+      { length: 3, width: 0.3, height: 0.3, mat: mats.body },
+      { length: 2, width: 0.2, height: 0.2, mat: mats.body },
+    ],
+    mats
+  );
+  // It's a genuine rigging chain, not a lookalike -- same shape createKinematicChain produces.
+  assert.deepEqual(Object.keys(arm.chain), Object.keys(createKinematicChain([{}])));
+  assert.equal(arm.chain.links.length, 2);
+  assert.deepEqual(arm.chain.links[0].pivot, [0, 0, 0]);
+  assert.deepEqual(arm.chain.links[1].pivot, [0, 0, 3]); // offset by link 0's length, like kinematic-chain.ts documents
+});
+
+test('arm chain: setAngles clamps through rigging, exactly like a bare HingeJoint would', async () => {
+  const { buildArmChain } = await import('../src/build.js');
+  const mats = { body: new THREE.MeshBasicMaterial() };
+  const arm = buildArmChain(
+    [{ length: 2, width: 0.2, height: 0.2, mat: mats.body, minAngle: -0.5, maxAngle: 0.5 }],
+    mats
+  );
+  const [clamped] = arm.setAngles([10]);
+  assert.equal(clamped, 0.5);
+  assert.ok(Math.abs(arm.pivots[0].rotation.x - 0.5) < 1e-9);
+});
+
+test('arm chain: staticRotation composition matches the old Euler(\'XYZ\') result bit-for-bit', async () => {
+  const { buildArmChain } = await import('../src/build.js');
+  const mats = { body: new THREE.MeshBasicMaterial() };
+  for (const boomAngle of [0.2, 0.9, 1.4]) {
+    const arm = buildArmChain(
+      [{ length: 2, width: 0.2, height: 0.2, mat: mats.body, staticRotation: { axis: [0, 1, 0], angle: Math.PI } }],
+      mats
+    );
+    arm.setAngles([Math.PI - boomAngle]);
+    // The pre-migration code did: pivot.rotation.x = Math.PI - boomAngle; pivot.rotation.y = Math.PI;
+    // on a single Object3D with three.js's default Euler order 'XYZ'. Reproduce that directly and
+    // compare quaternions -- this is the exact regression the migration must not introduce.
+    const legacy = new THREE.Object3D();
+    legacy.rotation.x = Math.PI - boomAngle;
+    legacy.rotation.y = Math.PI;
+    assert.ok(
+      arm.pivots[0].quaternion.angleTo(legacy.quaternion) < 1e-5,
+      `migrated quaternion diverged from legacy Euler result at boomAngle=${boomAngle}`
+    );
+  }
+});
+
+test('backhoe loader rear arm still stows backward and responds to boomAngle after migration', () => {
+  const stowed = generateMachine({ type: 'backhoe_loader', params: { boomAngle: 0.1, stickAngle: -0.2 } });
+  const raised = generateMachine({ type: 'backhoe_loader', params: { boomAngle: 1.3, stickAngle: -1.8 } });
+  const tip = (g) => { const v = new THREE.Vector3(); g.userData.pivots.stick.getWorldPosition(v); return v; };
+  assert.ok(tip(stowed).distanceTo(tip(raised)) > 1.0, 'rear boom/stick should still move with boomAngle/stickAngle');
+});

@@ -17,6 +17,9 @@
     "test": "node --test test/*.test.mjs",
     "test:browser": "node test/browser-demo.mjs"
   },
+  "dependencies": {
+    "@avioweave/rigging": "github:avioweave/rigging#main"
+  },
   "peerDependencies": {
     "three": ">=0.160.0"
   },
